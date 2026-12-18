@@ -1,0 +1,93 @@
+name: PEAKJOBS AI Research, Verify & Deploy
+
+on:
+  schedule:
+    # Runs every hour from 9:00 AM to 6:00 PM Pakistan Standard Time (PKT = UTC+5)
+    - cron: '0 4-13 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'app.js'
+      - 'data/jobs.json'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: peakjobs-pipeline
+  cancel-in-progress: false
+
+jobs:
+  research-and-publish:
+    name: Research & Verify Pakistan Jobs
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run AI job research and verification pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/ai_job_pipeline.py
+
+      - name: Commit and push verified jobs
+        run: |
+          if git diff --quiet data/jobs.json; then
+            echo "No changes to data/jobs.json."
+            exit 0
+          fi
+          git config user.name "peakjobs-bot"
+          git config user.email "peakjobs-bot@users.noreply.github.com"
+          git add data/jobs.json
+          git commit -m "chore(jobs): publish verified Pakistan roles [skip ci]"
+          git pull --rebase origin main
+          git push origin main
+
+  deploy:
+    name: Deploy PEAKJOBS to GitHub Pages
+    needs: research-and-publish
+    if: always() && (needs.research-and-publish.result == 'success' || needs.research-and-publish.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Prepare static site artifact
+        run: |
+          mkdir -p _site/data
+          cp index.html styles.css app.js _site/
+          cp data/jobs.json _site/data/
+          touch _site/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

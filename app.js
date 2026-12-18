@@ -28,10 +28,11 @@
     },
   };
 
-  // Start strictly with zero jobs unless the user explicitly publishes one
+  // Start strictly with zero jobs unless published via feed or added locally
   const initialStoredJobs = storage.get(STORAGE_KEYS.JOBS, []);
   const state = {
-    jobs: Array.isArray(initialStoredJobs) ? initialStoredJobs : [],
+    localJobs: Array.isArray(initialStoredJobs) ? initialStoredJobs : [],
+    feedJobs: [],
     search: '',
     category: 'all',
     workplace: 'all',
@@ -136,9 +137,21 @@
     );
   }
 
+  function getAllJobs() {
+    const merged = [...state.localJobs, ...state.feedJobs];
+    const seen = new Set();
+    return merged
+      .filter((job) => {
+        if (!job || !job.id || seen.has(job.id)) return false;
+        seen.add(job.id);
+        return true;
+      })
+      .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+  }
+
   function getFilteredJobs() {
     const query = state.search.trim().toLowerCase();
-    return state.jobs.filter((job) => {
+    return getAllJobs().filter((job) => {
       if (state.category !== 'all' && job.category !== state.category) {
         return false;
       }
@@ -157,20 +170,21 @@
     });
   }
 
-  function createTag(text, isMono = false) {
+  function createTag(text, variant = '') {
     const span = document.createElement('span');
-    span.className = isMono ? 'tag tag-mono' : 'tag';
+    span.className = variant ? `tag ${variant}` : 'tag';
     span.textContent = text;
     return span;
   }
 
   function render() {
+    const allJobs = getAllJobs();
     const filtered = getFilteredJobs();
-    const totalCount = state.jobs.length;
+    const totalCount = allJobs.length;
     const shownCount = filtered.length;
 
     els.roleCount.textContent = shownCount === 1 ? '1 role' : `${shownCount} roles`;
-    els.clearAllJobsBtn.classList.toggle('hidden', totalCount === 0);
+    els.clearAllJobsBtn.classList.toggle('hidden', state.localJobs.length === 0);
 
     els.jobList.replaceChildren();
 
@@ -218,13 +232,16 @@
 
       const meta = document.createElement('div');
       meta.className = 'job-card-meta';
+      if (job.verified) {
+        meta.append(createTag('Verified', 'tag-verified'));
+      }
       meta.append(
         createTag(job.category),
         createTag(job.workplace),
         createTag(job.location)
       );
       if (job.compensation) {
-        meta.append(createTag(job.compensation, true));
+        meta.append(createTag(job.compensation, 'tag-mono'));
       }
 
       card.append(main, meta);
@@ -262,24 +279,30 @@
   }
 
   function openDetailModal(jobId) {
-    const job = state.jobs.find((item) => item.id === jobId);
+    const job = getAllJobs().find((item) => item.id === jobId);
     if (!job) return;
 
     state.activeJobId = job.id;
     els.detailMetaTop.textContent = `${job.company} · Posted ${formatRelativeDate(job.createdAt)}`;
     els.detailTitle.textContent = job.title;
 
-    els.detailTags.replaceChildren(
+    els.detailTags.replaceChildren();
+    if (job.verified) {
+      els.detailTags.append(createTag('Verified', 'tag-verified'));
+    }
+    els.detailTags.append(
       createTag(job.category),
       createTag(job.workplace),
       createTag(job.location)
     );
     if (job.compensation) {
-      els.detailTags.append(createTag(job.compensation, true));
+      els.detailTags.append(createTag(job.compensation, 'tag-mono'));
     }
 
+    const isLocal = state.localJobs.some((item) => item.id === job.id);
+    els.deleteRoleBtn.classList.toggle('hidden', !isLocal);
     els.detailDescription.textContent = job.description;
-    els.detailApplyLink.href = job.applyHref;
+    els.detailApplyLink.href = normalizeApplyHref(job.applyHref || '') || '#';
     openModal(els.detailModal, els.closeDetailModalBtn);
   }
 
@@ -326,8 +349,8 @@
       createdAt: Date.now(),
     };
 
-    state.jobs.unshift(newJob);
-    storage.set(STORAGE_KEYS.JOBS, state.jobs);
+    state.localJobs.unshift(newJob);
+    storage.set(STORAGE_KEYS.JOBS, state.localJobs);
 
     els.postJobForm.reset();
     closePostModal();
@@ -336,15 +359,15 @@
 
   function handleDeleteActiveRole() {
     if (!state.activeJobId) return;
-    state.jobs = state.jobs.filter((job) => job.id !== state.activeJobId);
-    storage.set(STORAGE_KEYS.JOBS, state.jobs);
+    state.localJobs = state.localJobs.filter((job) => job.id !== state.activeJobId);
+    storage.set(STORAGE_KEYS.JOBS, state.localJobs);
     closeDetailModal();
     render();
   }
 
   function handleClearAllJobs() {
-    state.jobs = [];
-    storage.set(STORAGE_KEYS.JOBS, state.jobs);
+    state.localJobs = [];
+    storage.set(STORAGE_KEYS.JOBS, state.localJobs);
     render();
   }
 
@@ -432,6 +455,28 @@
     els.alertForm.addEventListener('submit', handleAlertSubmit);
   }
 
+  async function loadPublishedJobs() {
+    if (window.location.protocol === 'file:') {
+      return;
+    }
+    try {
+      const response = await fetch('./data/jobs.json', { cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = await response.json();
+      const jobs = Array.isArray(payload && payload.jobs) ? payload.jobs : [];
+      state.feedJobs = jobs.filter(
+        (job) =>
+          job &&
+          typeof job.title === 'string' &&
+          typeof job.company === 'string' &&
+          Boolean(normalizeApplyHref(job.applyHref || ''))
+      );
+      render();
+    } catch {
+      // Fail quietly if feed is unavailable
+    }
+  }
+
   function init() {
     if (els.currentYear) {
       els.currentYear.textContent = String(new Date().getFullYear());
@@ -439,6 +484,7 @@
     initTheme();
     bindEvents();
     render();
+    loadPublishedJobs();
   }
 
   init();

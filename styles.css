@@ -544,6 +544,11 @@ textarea {
   font-size: 11.5px;
 }
 
+.tag-verified {
+  border-color: color-mix(in srgb, var(--emerald) 35%, var(--border));
+  color: var(--emerald);
+}
+
 /* Empty State */
 .empty-state {
   background-color: var(--surface);
