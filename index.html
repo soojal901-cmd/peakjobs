@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PEAKJOBS — A minimalist English job board designed for clarity, focus, and meaningful careers." />
+  <title>PEAKJOBS — Minimalist Job Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="PEAKJOBS home">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 19L10.5 6.5L15 14L17.5 10L21 19H3Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">PEAKJOBS</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#roles" class="nav-link">Roles</a>
+        <a href="#philosophy" class="nav-link">Philosophy</a>
+        <a href="#alerts" class="nav-link">Alerts</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.75" />
+            <path d="M12 2V4M12 20V22M4.93 4.93L6.34 6.34M17.66 17.66L19.07 19.07M2 12H4M20 12H22M4.93 19.07L6.34 17.66M17.66 6.34L19.07 4.93" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button type="button" class="btn btn-primary" id="openPostModalBtn">Post a Role</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-inner">
+        <div class="hero-eyebrow">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>ENGLISH &middot; MINIMALIST JOB BOARD</span>
+        </div>
+        <h1 id="hero-heading" class="hero-title">
+          Focused careers,<br />without the noise.
+        </h1>
+        <p class="hero-subtitle">
+          PEAKJOBS is an uncluttered space for thoughtful teams and ambitious talent. Clear roles, zero clutter, direct connections.
+        </p>
+      </div>
+    </section>
+
+    <section class="board-section" id="roles" aria-labelledby="roles-heading">
+      <div class="container">
+        <div class="board-controls">
+          <div class="search-wrap">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.75" />
+              <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search by title, company, or location..."
+              aria-label="Search roles"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filters-row">
+            <div class="filter-group" role="group" aria-label="Category filter">
+              <button type="button" class="filter-pill is-active" data-category="all">All</button>
+              <button type="button" class="filter-pill" data-category="Engineering">Engineering</button>
+              <button type="button" class="filter-pill" data-category="Design">Design</button>
+              <button type="button" class="filter-pill" data-category="Product">Product</button>
+              <button type="button" class="filter-pill" data-category="Operations">Operations</button>
+            </div>
+
+            <div class="filter-select-wrap">
+              <label for="workplaceFilter" class="sr-only">Workplace type</label>
+              <select id="workplaceFilter" class="filter-select" aria-label="Filter by workplace type">
+                <option value="all">Any Workplace</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site">On-site</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-meta">
+          <h2 id="roles-heading" class="section-label">Open Positions</h2>
+          <div class="board-meta-right">
+            <span id="roleCount" class="mono-count" aria-live="polite">0 roles</span>
+            <button type="button" id="clearAllJobsBtn" class="text-btn hidden">Clear all</button>
+          </div>
+        </div>
+
+        <div id="jobList" class="job-list" aria-live="polite"></div>
+
+        <div id="emptyState" class="empty-state">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 48 48" fill="none">
+              <rect x="6" y="10" width="36" height="28" rx="6" stroke="currentColor" stroke-width="1.5" />
+              <path d="M12 31L20 20L26 27L30 22L36 31" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="32" cy="17" r="2" fill="currentColor" />
+            </svg>
+          </div>
+          <h3 id="emptyTitle" class="empty-title">No roles listed yet</h3>
+          <p id="emptyDesc" class="empty-desc">
+            PEAKJOBS currently has zero active job listings. Check back soon or publish a role to open the board.
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="emptyPostBtn">Post a Role</button>
+            <button type="button" class="btn btn-secondary hidden" id="resetFiltersBtn">Reset Filters</button>
+            <a href="#alerts" class="btn btn-ghost" id="emptyAlertLink">Get Notified</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="philosophy-section" id="philosophy" aria-labelledby="philosophy-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="philosophy-heading" class="section-label">The PEAKJOBS Standard</h2>
+          <p class="section-lead">Built for signal, speed, and respect for your attention.</p>
+        </div>
+
+        <div class="principles-grid">
+          <article class="principle-card">
+            <span class="principle-num">01</span>
+            <h3 class="principle-title">Signal over noise</h3>
+            <p class="principle-text">No intrusive ads, endless popups, or dark patterns. Every pixel serves the search for your next chapter.</p>
+          </article>
+          <article class="principle-card">
+            <span class="principle-num">02</span>
+            <h3 class="principle-title">Structured clarity</h3>
+            <p class="principle-text">Consistent formatting across every listing with clear workplace expectations, category, and compensation details.</p>
+          </article>
+          <article class="principle-card">
+            <span class="principle-num">03</span>
+            <h3 class="principle-title">Direct applications</h3>
+            <p class="principle-text">Connect straight to the hiring team without middlemen, gated profiles, or redundant multi-page forms.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="alerts-section" id="alerts" aria-labelledby="alerts-heading">
+      <div class="container">
+        <div class="alerts-card">
+          <div class="alerts-copy">
+            <h2 id="alerts-heading" class="alerts-title">Quiet job alerts</h2>
+            <p class="alerts-desc">Receive a single, clean English digest whenever new roles arrive on PEAKJOBS. Unsubscribe anytime.</p>
+          </div>
+          <form id="alertForm" class="alerts-form" novalidate>
+            <div class="alerts-input-group">
+              <label for="alertEmail" class="sr-only">Email address</label>
+              <input
+                type="email"
+                id="alertEmail"
+                class="alerts-input"
+                placeholder="you@domain.com"
+                required
+                autocomplete="email"
+              />
+              <button type="submit" class="btn btn-primary">Subscribe</button>
+            </div>
+            <p id="alertFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">PEAKJOBS</span>
+        <span class="footer-meta">&copy; <span id="currentYear">2026</span> PEAKJOBS &middot; English</span>
+      </div>
+      <div class="footer-links">
+        <a href="#roles">Roles</a>
+        <a href="#philosophy">Philosophy</a>
+        <a href="#alerts">Alerts</a>
+        <a href="#top">Top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Post a Role Modal -->
+  <div id="postModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="postModalTitle" class="modal-title">Post a Role on PEAKJOBS</h2>
+          <p class="modal-subtitle">Publish a clean, minimalist listing in English.</p>
+        </div>
+        <button type="button" class="icon-btn" id="closePostModalBtn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="postJobForm" class="modal-form" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="jobTitle">Role Title <span class="req">*</span></label>
+            <input type="text" id="jobTitle" name="title" placeholder="e.g. Staff Product Designer" required maxlength="80" />
+          </div>
+
+          <div class="field">
+            <label for="jobCompany">Company <span class="req">*</span></label>
+            <input type="text" id="jobCompany" name="company" placeholder="e.g. Northstar Studio" required maxlength="60" />
+          </div>
+
+          <div class="field">
+            <label for="jobCategory">Category <span class="req">*</span></label>
+            <select id="jobCategory" name="category" required>
+              <option value="Engineering">Engineering</option>
+              <option value="Design">Design</option>
+              <option value="Product">Product</option>
+              <option value="Operations">Operations</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="jobWorkplace">Workplace <span class="req">*</span></label>
+            <select id="jobWorkplace" name="workplace" required>
+              <option value="Remote">Remote</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="On-site">On-site</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="jobLocation">Location <span class="req">*</span></label>
+            <input type="text" id="jobLocation" name="location" placeholder="e.g. Worldwide or London, UK" required maxlength="60" />
+          </div>
+
+          <div class="field">
+            <label for="jobCompensation">Compensation</label>
+            <input type="text" id="jobCompensation" name="compensation" placeholder="e.g. $140k - $175k" maxlength="40" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="jobApply">Application Link or Email <span class="req">*</span></label>
+          <input type="text" id="jobApply" name="applyUrl" placeholder="https://company.com/careers or careers@company.com" required maxlength="160" />
+        </div>
+
+        <div class="field">
+          <label for="jobDescription">Role Summary <span class="req">*</span></label>
+          <textarea id="jobDescription" name="description" rows="4" placeholder="Describe the mission, key responsibilities, and what makes this role meaningful." required maxlength="1200"></textarea>
+        </div>
+
+        <p id="postFormError" class="form-feedback is-error" role="alert" aria-live="polite"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelPostModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Role</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Role Detail Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-panel modal-panel-detail">
+      <div class="modal-header">
+        <div>
+          <span id="detailMetaTop" class="detail-meta-top"></span>
+          <h2 id="detailTitle" class="modal-title"></h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeDetailModalBtn" aria-label="Close role details">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-tags" id="detailTags"></div>
+      <div class="detail-body" id="detailDescription"></div>
+
+      <div class="modal-footer detail-footer">
+        <button type="button" class="btn btn-ghost danger-text" id="deleteRoleBtn">Remove Role</button>
+        <a href="#" id="detailApplyLink" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Apply Directly &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
